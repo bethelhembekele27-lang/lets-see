@@ -162,7 +162,8 @@ def build_search(p, attribute_defs):
            {attr_sql('land_size_m2', 'value_dec', 'land_size_m2')},
            (SELECT m.storage_key FROM media_assets m
              WHERE m.property_id = p.id AND m.is_primary AND m.deleted_at IS NULL) AS cover_key,
-           pf.display_name AS poster_name, ppt.code AS poster_type
+                      pf.display_name AS poster_name, ppt.code AS poster_type,
+           s.responsible_user_id AS poster_user_id
     FROM v_searchable_listings s
     JOIN listings l ON l.id = s.listing_id
     JOIN properties p ON p.id = s.property_id
@@ -203,7 +204,8 @@ def shape(row):
         "floor_area_m2": to_float(row["floor_area_m2"]),
         "land_size_m2": to_float(row["land_size_m2"]),
         "cover": photo_payload({"id": None, "storage_key": key})["urls"] if key else None,
-        "poster": {"display_name": row["poster_name"], "poster_type": row["poster_type"]},
+                "poster": {"user_id": row["poster_user_id"], "display_name": row["poster_name"],
+                   "poster_type": row["poster_type"]},
     }
 
 

@@ -59,9 +59,34 @@ class ListingCreateSerializer(serializers.Serializer):
         return attrs
 
 
+class LocationEditSerializer(serializers.Serializer):
+    area_id = serializers.IntegerField(required=False)
+    address_line = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    hide_address = serializers.BooleanField(required=False)
+    latitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False,
+                                        allow_null=True, min_value=-90, max_value=90)
+    longitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False,
+                                         allow_null=True, min_value=-180, max_value=180)
+    coordinate_precision = serializers.ChoiceField(
+        choices=["exact", "approximate"], required=False)
+
+    def validate(self, attrs):
+        if ("latitude" in attrs) != ("longitude" in attrs):
+            raise serializers.ValidationError("Send latitude and longitude together.")
+        if "latitude" in attrs and (attrs["latitude"] is None) != (attrs["longitude"] is None):
+            raise serializers.ValidationError("Send both latitude and longitude, or neither.")
+        return attrs
+
+
 class ListingUpdateSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=150, required=False)
     description = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     contact_phone = serializers.CharField(required=False, allow_blank=True, allow_null=True,
                                           max_length=32)
     price = PriceSerializer(required=False)
+    property_name = serializers.CharField(required=False, allow_blank=True, allow_null=True,
+                                          max_length=150)
+    attributes = serializers.DictField(child=serializers.JSONField(allow_null=True),
+                                       required=False)
+    amenities = serializers.ListField(child=serializers.CharField(), required=False)
+    location = LocationEditSerializer(required=False)

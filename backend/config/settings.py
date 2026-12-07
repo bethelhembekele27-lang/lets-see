@@ -2,13 +2,16 @@ import os
 from datetime import timedelta
 from pathlib import Path
 from dotenv import load_dotenv
+from corsheaders.defaults import default_headers
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.environ["SECRET_KEY"]
 DEBUG = os.getenv("DEBUG", "False") == "True"
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+# While developing, any address works (PC, emulator, phone on Wi-Fi).
+# Online, set ALLOWED_HOSTS in .env to your real domain names.
+ALLOWED_HOSTS = ["*"] if DEBUG else [h.strip() for h in os.getenv("ALLOWED_HOSTS", "").split(",") if h.strip()]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -22,6 +25,8 @@ INSTALLED_APPS = [
     "accounts",
     "catalog",
     "listings",
+    "activity",
+    "messaging",
 ]
 
 MIDDLEWARE = [
@@ -29,6 +34,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "listings.middleware.OriginMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -94,6 +100,11 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
 }
 
+# While developing, any website or app may call the API.
+# Online, list the real addresses in .env: CORS_ALLOWED_ORIGINS=https://yourdomain.com
 CORS_ALLOW_ALL_ORIGINS = DEBUG
+CORS_ALLOWED_ORIGINS = [o.strip() for o in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if o.strip()]
+CORS_ALLOW_HEADERS = list(default_headers) + ["idempotency-key", "if-none-match"]
+CORS_EXPOSE_HEADERS = ["ETag", "X-Request-ID"]
 
 AUTH_USER_MODEL = "accounts.User"

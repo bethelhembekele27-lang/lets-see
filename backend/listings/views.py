@@ -200,8 +200,8 @@ def build_detail(cur, listing_id, viewer_id):
             "amenities": amenities,
             "location": location,
         },
-        "poster": {"username": row["username"], "display_name": row["display_name"],
-                   "poster_type": row["poster_type"]},
+        "poster": {"user_id": row["responsible_user_id"], "username": row["username"],
+                   "display_name": row["display_name"], "poster_type": row["poster_type"]},
         "is_owner": is_owner,
     }
 
@@ -420,6 +420,9 @@ class ListingDetailView(APIView):
                                           %s::price_period, %s, %s::uuid)""",
                                 [str(listing_id), price["amount"], price["currency"],
                                  price["period"], price["is_negotiable"], str(user.id)])
+            if any(k in d for k in ("property_name", "attributes", "amenities", "location")):
+                from .edit import apply_property_edits
+                apply_property_edits(cur, listing_id, d)
             detail = build_detail(cur, listing_id, user.id)
         return Response(detail)
 
