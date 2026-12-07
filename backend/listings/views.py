@@ -7,6 +7,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from notifications.service import notify_matching_searches, notify_price_change
+
 from .media import photo_payload
 from .serializers import ListingCreateSerializer, ListingUpdateSerializer, check_price_period
 
@@ -420,6 +422,9 @@ class ListingDetailView(APIView):
                                           %s::price_period, %s, %s::uuid)""",
                                 [str(listing_id), price["amount"], price["currency"],
                                  price["period"], price["is_negotiable"], str(user.id)])
+                    if current is not None and current[0] != price["amount"]:
+                        notify_price_change(cur, listing_id, current[0], price["amount"],
+                                            price["currency"])
             if any(k in d for k in ("property_name", "attributes", "amenities", "location")):
                 from .edit import apply_property_edits
                 apply_property_edits(cur, listing_id, d)
@@ -471,6 +476,7 @@ class ListingActionView(APIView):
                     cur.execute("""UPDATE listings SET status = 'active', published_at = now(),
                                        expires_at = now() + interval '60 days', closed_at = NULL
                                    WHERE id = %s::uuid""", [str(listing_id)])
+                    notify_matching_searches(cur, listing_id)
             elif action == "pause":
                 cur.execute("UPDATE listings SET status = 'paused' WHERE id = %s::uuid",
                             [str(listing_id)])

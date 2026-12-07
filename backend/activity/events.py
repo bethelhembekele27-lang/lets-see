@@ -11,6 +11,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
+from notifications.service import notify_listing_saved
+
 # What the phone is allowed to report. Saves, compares, messages and viewing
 # requests are recorded by the server itself, so they can't be faked.
 LISTING_EVENTS = {"listing_impression", "listing_viewed", "listing_clicked",
@@ -87,7 +89,10 @@ def record_event(cur, code, listing_id=None, user_id=None, anonymous_id=None,
         FROM event_types et
         JOIN listings l ON l.id = %s::uuid AND l.deleted_at IS NULL{owner_clause}
         WHERE et.code = %s""", params)
-    return cur.rowcount
+    stored = cur.rowcount
+    if stored and code == "listing_saved" and user_id:
+        notify_listing_saved(cur, listing_id, user_id)
+    return stored
 
 
 class EventsView(APIView):

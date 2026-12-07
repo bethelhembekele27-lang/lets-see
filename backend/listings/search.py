@@ -70,7 +70,7 @@ def attr_sql(code, column, alias):
             f"WHERE v.property_id = p.id AND a.code = '{code}') AS {alias}")
 
 
-def build_search(p, attribute_defs):
+def build_search(p, attribute_defs, only_listing_id=None):
     """Turn the query string into (sql, params, page, page_size). No database needed."""
     where, params = [], []
 
@@ -141,6 +141,10 @@ def build_search(p, attribute_defs):
         where.append("(s.search_vector @@ plainto_tsquery('simple', %s) OR s.title ILIKE %s)")
         params += [q, like]
 
+    if only_listing_id:                       # used for saved-search alerts
+        where.append("s.listing_id = %s::uuid")
+        params.append(str(only_listing_id))
+
     sort = p.get("sort") or "newest"
     if sort not in SORTS:
         raise BadParam("sort must be newest, price_asc or price_desc.")
@@ -162,7 +166,7 @@ def build_search(p, attribute_defs):
            {attr_sql('land_size_m2', 'value_dec', 'land_size_m2')},
            (SELECT m.storage_key FROM media_assets m
              WHERE m.property_id = p.id AND m.is_primary AND m.deleted_at IS NULL) AS cover_key,
-                      pf.display_name AS poster_name, ppt.code AS poster_type,
+           pf.display_name AS poster_name, ppt.code AS poster_type,
            s.responsible_user_id AS poster_user_id
     FROM v_searchable_listings s
     JOIN listings l ON l.id = s.listing_id
@@ -204,7 +208,7 @@ def shape(row):
         "floor_area_m2": to_float(row["floor_area_m2"]),
         "land_size_m2": to_float(row["land_size_m2"]),
         "cover": photo_payload({"id": None, "storage_key": key})["urls"] if key else None,
-                "poster": {"user_id": row["poster_user_id"], "display_name": row["poster_name"],
+        "poster": {"user_id": row["poster_user_id"], "display_name": row["poster_name"],
                    "poster_type": row["poster_type"]},
     }
 

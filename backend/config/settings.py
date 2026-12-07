@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "listings",
     "activity",
     "messaging",
+    "notifications",
 ]
 
 MIDDLEWARE = [

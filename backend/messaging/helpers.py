@@ -9,6 +9,7 @@ from rest_framework.throttling import SimpleRateThrottle
 
 from activity.cards import fetch_cards
 from listings.views import dict_rows
+from notifications.service import notify_chat
 
 LIVE = ("status = 'active' AND deleted_at IS NULL "
         "AND (expires_at IS NULL OR expires_at > now())")
@@ -111,6 +112,7 @@ def post_message(cur, conversation_id, sender_id, kind, body=None, reply_to_id=N
     cur.execute("""UPDATE conversation_participants SET last_read_message_id = %s::uuid
                    WHERE conversation_id = %s::uuid AND user_id = %s::uuid""",
                 [str(message_id), str(conversation_id), str(sender_id)])
+    notify_chat(cur, conversation_id, sender_id, kind, body, listing_id)
     return str(message_id), created_at
 
 
